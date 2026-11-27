@@ -1,8 +1,10 @@
 const ENDPOINT = "https://cambix-server.rakei.co.za/api/bancomoc/exchangerates-weekly";
-const CACHE_KEY = "cambix_rates_v3";
+const CACHE_KEY = "cambix_rates_v4";
 const CACHE_TTL = 60 * 60 * 1000;
-const MARKUPS = { market: 1, bim: 1.065207, bci: 1.044415 };
-const SUPPORTED = ["USD", "ZAR", "EUR", "GBP", "CAD"];
+const MARKUPS = { market: 1, bim: 1.065207, bci: 1.044415, fnb: 1.05966 };
+const REQUIRED = ["USD", "ZAR", "EUR", "GBP", "CAD"];
+// BRL is optional so the extension keeps working with a server that does not send it yet.
+const SUPPORTED = [...REQUIRED, "BRL"];
 
 let inFlight = null;
 
@@ -31,7 +33,7 @@ async function getRates(force = false) {
           Object.entries(MARKUPS).map(([mode, factor]) => [mode, market * factor])
         );
       }
-      if (Object.keys(rates).length !== SUPPORTED.length) throw new Error("Faltam moedas na resposta do servidor");
+      if (REQUIRED.some((code) => !rates[code])) throw new Error("Faltam moedas na resposta do servidor");
 
       const entry = { rates, fetchedAt: Date.now() };
       await chrome.storage.local.set({ [CACHE_KEY]: entry });
@@ -50,7 +52,7 @@ async function getRates(force = false) {
 chrome.runtime.onInstalled.addListener(async () => {
   const current = await chrome.storage.local.get(["cambix_mode", "cambix_auto_detect"]);
   await chrome.storage.local.set({
-    cambix_mode: ["market", "bim", "bci"].includes(current.cambix_mode) ? current.cambix_mode : "market",
+    cambix_mode: ["market", "bim", "bci", "fnb"].includes(current.cambix_mode) ? current.cambix_mode : "market",
     cambix_auto_detect: current.cambix_auto_detect ?? true
   });
 });

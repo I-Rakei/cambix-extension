@@ -137,7 +137,7 @@ revertButton.addEventListener("click", async () => {
   const preferences = await chrome.storage.local.get(["cambix_mode", "cambix_auto_detect", "cambix_theme"]);
   setTheme(["light", "dark"].includes(preferences.cambix_theme)
     ? preferences.cambix_theme : (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"));
-  setMode(["market", "bim", "bci"].includes(preferences.cambix_mode) ? preferences.cambix_mode : "market");
+  setMode(["market", "bim", "bci", "fnb"].includes(preferences.cambix_mode) ? preferences.cambix_mode : "market");
   autoDetect.checked = preferences.cambix_auto_detect !== false;
   await Promise.all([refreshRates(), refreshPage()]);
 })();
