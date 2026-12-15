@@ -5,7 +5,7 @@
   "minimum_chrome_version": "114",
   "description": "Consulte as taxas Cambix e converta preços de páginas para Meticais.",
   "permissions": ["storage", "activeTab", "sidePanel"],
-  "host_permissions": ["https://cambix-server.rakei.co.za/*", "https://p2p.binance.com/*"],
+  "host_permissions": ["https://cambix-server.rakei.co.za/*"],
   "background": { "service_worker": "background.js" },
   "side_panel": { "default_path": "panel.html" },
   "action": {

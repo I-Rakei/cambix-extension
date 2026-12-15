@@ -1,5 +1,5 @@
 const ENDPOINT = "https://cambix-server.rakei.co.za/api/bancomoc/exchangerates-weekly";
-const BINANCE_P2P_ENDPOINT = "https://p2p.binance.com/bapi/c2c/v2/friendly/c2c/adv/search";
+const USDT_ENDPOINT = "https://cambix-server.rakei.co.za/api/binance/usdt-mzn";
 const CACHE_KEY = "cambix_rates_v5";
 const CACHE_TTL = 60 * 60 * 1000;
 const MARKUPS = { market: 1, bim: 1.065207, bci: 1.044415, fnb: 1.05966 };
@@ -11,28 +11,13 @@ let inFlight = null;
 
 chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true });
 
-async function fetchP2pMedian(tradeType) {
-  const response = await fetch(BINANCE_P2P_ENDPOINT, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    cache: "no-store",
-    body: JSON.stringify({
-      fiat: "MZN", asset: "USDT", tradeType, page: 1, rows: 10,
-      countries: [], payTypes: [], publisherType: null, proMerchantAds: false, shieldMerchantAds: false
-    })
-  });
-  if (!response.ok) throw new Error(`Binance indisponível (${response.status})`);
-  const payload = await response.json();
-  const prices = (payload?.data || []).map((ad) => Number(ad?.adv?.price)).filter((price) => price > 0).sort((a, b) => a - b);
-  if (prices.length < 3) throw new Error("Poucos anúncios no Binance P2P");
-  // The median ignores one-off ads with a strange price.
-  return prices[Math.floor(prices.length / 2)];
-}
-
-// Black market USDT price in MZN: the middle of what sellers ask (BUY ads) and what buyers pay (SELL ads).
+// Black market USDT price in MZN. The Cambix server reads Binance P2P and caches it for 10 minutes.
 async function getBlackMarketUsdtMzn() {
-  const [buyPrice, sellPrice] = await Promise.all([fetchP2pMedian("BUY"), fetchP2pMedian("SELL")]);
-  return (buyPrice + sellPrice) / 2;
+  const response = await fetch(USDT_ENDPOINT, { cache: "no-store" });
+  if (!response.ok) throw new Error(`Servidor indisponível (${response.status})`);
+  const payload = await response.json();
+  if (!(payload?.usdtMzn > 0)) throw new Error("Resposta de USDT inválida");
+  return payload.usdtMzn;
 }
 
 async function getRates(force = false) {
