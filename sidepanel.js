@@ -16,6 +16,7 @@ const themeToggle = document.getElementById("theme-toggle");
 
 let mode = "market";
 let rates = null;
+let usdtAsks = null;
 let theme = "dark";
 
 function setTheme(nextTheme) {
@@ -33,13 +34,28 @@ function setMode(nextMode) {
 }
 
 function renderConversion() {
-  const rate = rates?.[currency.value]?.[mode];
+  let rate = rates?.[currency.value]?.[mode];
   const value = Number(amount.value);
+
+  // Binance: the price depends on how much USDT is bought, so it is averaged over the sellers' ads.
+  let binanceFill = null;
+  if (mode === "usdt" && usdtAsks && rates?.USD && value > 0) {
+    const usdPerUnit = rates[currency.value].market / rates.USD.market;
+    binanceFill = CambixUsdt.rateForAmount(usdtAsks, value * usdPerUnit);
+    rate = binanceFill.rate * usdPerUnit;
+  }
+
   converted.textContent = Number.isFinite(rate) && Number.isFinite(value) && value >= 0
     ? `${money.format(value * rate)} MZN` : "A calcular";
-  rateLine.textContent = Number.isFinite(rate)
-    ? `1 ${currency.value} = ${money.format(rate)} MZN · ${MODE_LABELS[mode]}`
-    : "Taxa indisponível";
+  if (!Number.isFinite(rate)) {
+    rateLine.textContent = "Taxa indisponível";
+    return;
+  }
+  rateLine.textContent = `1 ${currency.value} = ${money.format(rate)} MZN · ${MODE_LABELS[mode]}`;
+  if (binanceFill) {
+    rateLine.textContent += ` · ${money.format(binanceFill.usdt)} USDT`;
+    if (!binanceFill.filled) rateLine.textContent += " (o Binance não tem USDT suficiente)";
+  }
 }
 
 async function sendToPage(message) {
@@ -66,6 +82,7 @@ async function refreshRates(force = false) {
     return;
   }
   rates = result.rates;
+  usdtAsks = result.usdtAsks;
   rateStatus.classList.toggle("error", false);
   rateStatus.textContent = result.stale
     ? "A usar a última taxa guardada. O servidor está indisponível."

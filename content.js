@@ -32,6 +32,7 @@
   let promptShown = false;
   let theme;
   let activeRates = null;
+  let activeUsdtAsks = null;
   let activeMode = null;
   let lastUrl = location.href;
 
@@ -191,11 +192,19 @@
     return badge;
   }
 
+  // The Binance price depends on how much USDT is bought, so it is worked out for each price.
+  function rateFor(rates, code, mode, amount) {
+    const rate = rates[code]?.[mode];
+    if (mode !== 'usdt' || !activeUsdtAsks || !rates.USD?.market || !(amount > 0)) return rate;
+    const usdPerUnit = rates[code].market / rates.USD.market;
+    return CambixUsdt.rateForAmount(activeUsdtAsks, amount * usdPerUnit).rate * usdPerUnit;
+  }
+
   function applyPending(rates, mode) {
     const pending = collect();
     let count = 0;
     for (const { element, price } of pending.elements) {
-      const rate = rates[price.code]?.[mode];
+      const rate = rateFor(rates, price.code, mode, price.amount);
       if (!Number.isFinite(rate)) continue;
       const badge = makeBadge(price, rate);
       element.after(badge);
@@ -210,7 +219,7 @@
       let cursor = 0;
       let applied = 0;
       for (const match of matches) {
-        const rate = rates[match.code]?.[mode];
+        const rate = rateFor(rates, match.code, mode, match.amount);
         if (!Number.isFinite(rate)) continue;
         const source = original.slice(cursor, match.index) + match.text;
         const converted = `≈ ${format.format(match.amount * rate)} MZN`;
@@ -269,6 +278,7 @@
       if (!result?.ok) return { ok: false, error: 'Taxas indisponíveis. Tente novamente mais tarde.' };
       restore();
       activeRates = result.rates;
+      activeUsdtAsks = result.usdtAsks;
       activeMode = mode;
       pausedUrl = null;
       const count = applyPending(activeRates, activeMode);
@@ -364,6 +374,7 @@
       reply({ ok: true, found: collect().count + convertedCount(), converted: convertedCount() > 0 });
     } else if (message?.type === 'CAMBIX_REVERT') {
       activeRates = null;
+      activeUsdtAsks = null;
       activeMode = null;
       pausedUrl = location.href;
       reply({ ok: true, count: restore() });

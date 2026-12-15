@@ -1,7 +1,8 @@
 const ENDPOINT = "https://cambix-server.rakei.co.za/api/bancomoc/exchangerates-weekly";
 const USDT_ENDPOINT = "https://cambix-server.rakei.co.za/api/binance/usdt-mzn";
-const CACHE_KEY = "cambix_rates_v5";
-const CACHE_TTL = 60 * 60 * 1000;
+const CACHE_KEY = "cambix_rates_v6";
+// Same as the server's Binance cache, so the ads are never older than that.
+const CACHE_TTL = 10 * 60 * 1000;
 const MARKUPS = { market: 1, bim: 1.065207, bci: 1.044415, fnb: 1.05966 };
 const REQUIRED = ["USD", "ZAR", "EUR", "GBP", "CAD"];
 // BRL is optional so the extension keeps working with a server that does not send it yet.
@@ -11,13 +12,14 @@ let inFlight = null;
 
 chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true });
 
-// Black market USDT price in MZN. The Cambix server reads Binance P2P and caches it for 10 minutes.
-async function getBlackMarketUsdtMzn() {
+// Binance P2P: the price for 100 USDT and the ads it comes from, so the panel and the page
+// can work out the price for any amount. The Cambix server caches it for 10 minutes.
+async function getBlackMarketUsdt() {
   const response = await fetch(USDT_ENDPOINT, { cache: "no-store" });
   if (!response.ok) throw new Error(`Servidor indisponível (${response.status})`);
   const payload = await response.json();
-  if (!(payload?.usdtMzn > 0)) throw new Error("Resposta de USDT inválida");
-  return payload.usdtMzn;
+  if (!(payload?.usdtMzn > 0) || !Array.isArray(payload.asks)) throw new Error("Resposta de USDT inválida");
+  return payload;
 }
 
 async function getRates(force = false) {
@@ -47,14 +49,16 @@ async function getRates(force = false) {
 
       // USDT is worth 1 USD, so every currency follows the Binance price scaled by its official cross rate to USD.
       // If Binance fails, the other modes keep working and "usdt" is simply missing.
+      let usdtAsks = null;
       try {
-        const usdtMzn = await getBlackMarketUsdtMzn();
+        const usdt = await getBlackMarketUsdt();
+        usdtAsks = usdt.asks;
         for (const code of Object.keys(rates)) {
-          rates[code].usdt = usdtMzn * (rates[code].market / rates.USD.market);
+          rates[code].usdt = usdt.usdtMzn * (rates[code].market / rates.USD.market);
         }
       } catch {}
 
-      const entry = { rates, fetchedAt: Date.now() };
+      const entry = { rates, usdtAsks, fetchedAt: Date.now() };
       await chrome.storage.local.set({ [CACHE_KEY]: entry });
       return { ...entry, stale: false };
     })().finally(() => { inFlight = null; });

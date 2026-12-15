@@ -16,7 +16,7 @@
   "web_accessible_resources": [{ "resources": ["fonts/InterVariable.woff2", "icons/logo-blue.png"], "matches": ["http://*/*", "https://*/*"] }],
   "content_scripts": [{
     "matches": ["http://*/*", "https://*/*"],
-    "js": ["price-parser.js", "content.js"],
+    "js": ["price-parser.js", "usdt-book.js", "content.js"],
     "run_at": "document_idle"
   }]
 }
