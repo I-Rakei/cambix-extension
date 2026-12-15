@@ -1,4 +1,5 @@
 const money = new Intl.NumberFormat("pt-MZ", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const MODE_LABELS = { market: "Mercado", usdt: "USDT paralelo", bim: "BIM", bci: "BCI", fnb: "FNB" };
 const modeSelect = document.getElementById("mode");
 const amount = document.getElementById("amount");
 const currency = document.getElementById("currency");
@@ -35,7 +36,7 @@ function renderConversion() {
   converted.textContent = Number.isFinite(rate) && Number.isFinite(value) && value >= 0
     ? `${money.format(value * rate)} MZN` : "A calcular";
   rateLine.textContent = Number.isFinite(rate)
-    ? `1 ${currency.value} = ${money.format(rate)} MZN · ${mode === "market" ? "Mercado" : mode.toUpperCase()}`
+    ? `1 ${currency.value} = ${money.format(rate)} MZN · ${MODE_LABELS[mode]}`
     : "Taxa indisponível";
 }
 
@@ -137,7 +138,7 @@ revertButton.addEventListener("click", async () => {
   const preferences = await chrome.storage.local.get(["cambix_mode", "cambix_auto_detect", "cambix_theme"]);
   setTheme(["light", "dark"].includes(preferences.cambix_theme)
     ? preferences.cambix_theme : (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"));
-  setMode(["market", "bim", "bci", "fnb"].includes(preferences.cambix_mode) ? preferences.cambix_mode : "market");
+  setMode(["market", "usdt", "bim", "bci", "fnb"].includes(preferences.cambix_mode) ? preferences.cambix_mode : "market");
   autoDetect.checked = preferences.cambix_auto_detect !== false;
   await Promise.all([refreshRates(), refreshPage()]);
 })();
