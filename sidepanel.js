@@ -1,5 +1,5 @@
 const money = new Intl.NumberFormat("pt-MZ", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const MODE_LABELS = { market: "Mercado", usdt: "Binance", bim: "BIM", bci: "BCI", fnb: "FNB" };
+const MODE_LABELS = { market: "Mercado", usdt: "Binance", bim: "BIM", bci: "BCI", fnb: "FNB", standard: "Standard Bank" };
 const modeSelect = document.getElementById("mode");
 const binanceLogo = document.getElementById("binance-logo");
 const amount = document.getElementById("amount");
@@ -157,7 +157,7 @@ revertButton.addEventListener("click", async () => {
   const preferences = await chrome.storage.local.get(["cambix_mode", "cambix_auto_detect", "cambix_theme"]);
   setTheme(["light", "dark"].includes(preferences.cambix_theme)
     ? preferences.cambix_theme : (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"));
-  setMode(["market", "usdt", "bim", "bci", "fnb"].includes(preferences.cambix_mode) ? preferences.cambix_mode : "market");
+  setMode(["market", "usdt", "bim", "bci", "fnb", "standard"].includes(preferences.cambix_mode) ? preferences.cambix_mode : "market");
   autoDetect.checked = preferences.cambix_auto_detect !== false;
   await Promise.all([refreshRates(), refreshPage()]);
 })();

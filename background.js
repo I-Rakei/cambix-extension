@@ -1,9 +1,9 @@
 const ENDPOINT = "https://cambix-server.rakei.co.za/api/bancomoc/exchangerates-weekly";
 const USDT_ENDPOINT = "https://cambix-server.rakei.co.za/api/binance/usdt-mzn";
-const CACHE_KEY = "cambix_rates_v6";
+const CACHE_KEY = "cambix_rates_v7";
 // Same as the server's Binance cache, so the ads are never older than that.
 const CACHE_TTL = 10 * 60 * 1000;
-const MARKUPS = { market: 1, bim: 1.065207, bci: 1.044415, fnb: 1.05966 };
+const MARKUPS = { market: 1, bim: 1.065207, bci: 1.044415, fnb: 1.05966, standard: 1.047374 };
 const REQUIRED = ["USD", "ZAR", "EUR", "GBP", "CAD"];
 // BRL is optional so the extension keeps working with a server that does not send it yet.
 const SUPPORTED = [...REQUIRED, "BRL"];
@@ -75,7 +75,7 @@ async function getRates(force = false) {
 chrome.runtime.onInstalled.addListener(async () => {
   const current = await chrome.storage.local.get(["cambix_mode", "cambix_auto_detect"]);
   await chrome.storage.local.set({
-    cambix_mode: ["market", "usdt", "bim", "bci", "fnb"].includes(current.cambix_mode) ? current.cambix_mode : "market",
+    cambix_mode: ["market", "usdt", "bim", "bci", "fnb", "standard"].includes(current.cambix_mode) ? current.cambix_mode : "market",
     cambix_auto_detect: current.cambix_auto_detect ?? true
   });
 });

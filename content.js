@@ -337,7 +337,7 @@
     observer?.takeRecords();
   }
 
-  function validMode(mode) { return ['market', 'usdt', 'bim', 'bci', 'fnb'].includes(mode) ? mode : 'market'; }
+  function validMode(mode) { return ['market', 'usdt', 'bim', 'bci', 'fnb', 'standard'].includes(mode) ? mode : 'market'; }
 
   function refresh() {
     if (busy) return;
