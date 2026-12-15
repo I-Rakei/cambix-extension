@@ -1,6 +1,7 @@
 const money = new Intl.NumberFormat("pt-MZ", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const MODE_LABELS = { market: "Mercado", usdt: "USDT paralelo", bim: "BIM", bci: "BCI", fnb: "FNB" };
+const MODE_LABELS = { market: "Mercado", usdt: "Binance", bim: "BIM", bci: "BCI", fnb: "FNB" };
 const modeSelect = document.getElementById("mode");
+const binanceLogo = document.getElementById("binance-logo");
 const amount = document.getElementById("amount");
 const currency = document.getElementById("currency");
 const converted = document.getElementById("converted");
@@ -27,6 +28,7 @@ function setTheme(nextTheme) {
 function setMode(nextMode) {
   mode = nextMode;
   modeSelect.value = mode;
+  binanceLogo.hidden = mode !== "usdt";
   renderConversion();
 }
 
